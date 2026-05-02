@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Super Market Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            text-align: center;
+        }
+        h1 {
+            color: green;
+        }
+        input, button {
+            padding: 10px;
+            margin: 5px;
+        }
+        button {
+            background: green;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        table {
+            margin: auto;
+            width: 90%;
+            border-collapse: collapse;
+            background: white;
+        }
+        th, td {
+            border: 1px solid black;
+            padding: 10px;
+        }
+        canvas {
+            margin-top: 20px;
+            max-width: 600px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🛒 Super Market Analysis</h1>
+
+<input type="text" id="name" placeholder="Product Name">
+<input type="text" id="category" placeholder="Category">
+<input type="number" id="price" placeholder="Price">
+<input type="number" id="qty" placeholder="Quantity">
+
+<br>
+<button onclick="addProduct()">Add Product</button>
+<button onclick="analyze()">Analyze</button>
+<button onclick="clearData()">Clear Data</button>
+
+<h2>Product List</h2>
+<table id="table">
+    <tr>
+        <th>Name</th>
+        <th>Category</th>
+        <th>Price</th>
+        <th>Quantity</th>
+        <th>Total</th>
+    </tr>
+</table>
+
+<h2 id="result"></h2>
+
+<canvas id="chart"></canvas>
+
+<script>
+let data = JSON.parse(localStorage.getItem("products")) || [];
+
+function renderTable() {
+    let table = document.getElementById("table");
+    table.innerHTML = `
+        <tr>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Quantity</th>
+            <th>Total</th>
+        </tr>
+    `;
+
+    data.forEach(item => {
+        let row = table.insertRow();
+        row.insertCell(0).innerText = item.name;
+        row.insertCell(1).innerText = item.category;
+        row.insertCell(2).innerText = item.price;
+        row.insertCell(3).innerText = item.qty;
+        row.insertCell(4).innerText = item.total;
+    });
+}
+
+function addProduct() {
+    let name = document.getElementById("name").value;
+    let category = document.getElementById("category").value;
+    let price = parseFloat(document.getElementById("price").value);
+    let qty = parseInt(document.getElementById("qty").value);
+
+    if (!name || !category || isNaN(price) || isNaN(qty)) {
+        alert("Please fill all fields!");
+        return;
+    }
+
+    let total = price * qty;
+
+    data.push({ name, category, price, qty, total });
+    localStorage.setItem("products", JSON.stringify(data));
+
+    renderTable();
+
+    document.getElementById("name").value = "";
+    document.getElementById("category").value = "";
+    document.getElementById("price").value = "";
+    document.getElementById("qty").value = "";
+}
+
+function analyze() {
+    let totalSales = 0;
+    let maxSale = 0;
+    let bestProduct = "";
+
+    let categorySales = {};
+
+    data.forEach(item => {
+        totalSales += item.total;
+
+        if (item.total > maxSale) {
+            maxSale = item.total;
+            bestProduct = item.name;
+        }
+
+        if (!categorySales[item.category]) {
+            categorySales[item.category] = 0;
+        }
+        categorySales[item.category] += item.total;
+    });
+
+    document.getElementById("result").innerHTML =
+        `Total Sales: ₹${totalSales} <br>
+         Best Product: ${bestProduct} (₹${maxSale})`;
+
+    drawChart(categorySales);
+}
+
+let chart;
+
+function drawChart(categorySales) {
+    let ctx = document.getElementById("chart").getContext("2d");
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: Object.keys(categorySales),
+            datasets: [{
+                label: "Sales by Category",
+                data: Object.values(categorySales),
+                backgroundColor: "green"
+            }]
+        }
+    });
+}
+
+function clearData() {
+    localStorage.removeItem("products");
+    data = [];
+    renderTable();
+    document.getElementById("result").innerHTML = "";
+    if (chart) chart.destroy();
+}
+
+renderTable();
+</script>
+
+</body>
+</html>s
